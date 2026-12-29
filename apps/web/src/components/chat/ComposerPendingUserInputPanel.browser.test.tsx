@@ -240,3 +240,14 @@ it("shows the next question from the top after the previous one was scrolled", a
   const current = document.querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
   expect(current.scrollTop).toBe(0);
 });
+
+it("offers « Other » after the options, which goes to the answer box", async () => {
+  await using screen = await render(
+    <div data-chat-composer-form="true">
+      {panel(vi.fn(() => true))}
+      <textarea data-testid="composer-editor" aria-label="Answer" />
+    </div>,
+  );
+  await screen.getByRole("button", { name: /^Other/ }).click();
+  await expect.element(screen.getByLabelText("Answer")).toHaveFocus();
+});

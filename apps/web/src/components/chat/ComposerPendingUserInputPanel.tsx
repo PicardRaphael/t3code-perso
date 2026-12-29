@@ -1,7 +1,7 @@
 import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { markdownFieldsDirection, markdownProseDirection, textDirection } from "~/textDirection";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 import {
   memo,
   use,
@@ -319,7 +319,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
       </CollapsibleTrigger>
       <CollapsiblePanel>
         {/* A new question starts at the top, not at the previous question's scroll offset. */}
-        <ComposerBanner.Scroll key={activeQuestion.id}>
+        <ComposerBanner.Scroll key={activeQuestion.id} className="max-h-[min(32rem,50dvh)]">
           <ComposerBanner.Body className="ps-6 pe-4 pb-1 wrap-anywhere sm:ps-5.5">
             <div id={questionTextId}>
               <ChatMarkdown
@@ -410,6 +410,45 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
             </div>
           </ComposerBanner.Body>
         </ComposerBanner.Scroll>
+        {/* Outside the scroll, so it shows even when some options are out of view. */}
+        {activeQuestion.options.length > 0 ? (
+          <ComposerBanner.Body className="border-t border-border/60 ps-6 pe-4 pt-1 pb-2 sm:ps-5.5">
+            <button
+              type="button"
+              aria-pressed={customAnswerActive}
+              disabled={responseDisabled}
+              data-pending-user-input-other
+              onClick={(event) => {
+                event.currentTarget
+                  .closest("[data-chat-composer-form]")
+                  ?.querySelector<HTMLElement>('[data-testid="composer-editor"]')
+                  ?.focus();
+              }}
+              className={cn(
+                questionTextAlign,
+                "-ms-2 flex w-full items-start gap-2.5 rounded-md bg-transparent py-1.5 ps-2 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/25 sm:-ms-1.5 sm:ps-1.5",
+                customAnswerActive ? "text-foreground" : "text-foreground/70 hover:bg-muted/30",
+                responseDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
+              )}
+            >
+              <span className="pointer-events-none flex h-5 shrink-0 items-center">
+                {activeQuestion.multiSelect ? (
+                  <CheckboxMark checked={customAnswerActive} variant="contrast" />
+                ) : (
+                  <OptionRadio checked={customAnswerActive} />
+                )}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-sm font-medium">
+                  <T context="answer to a question that is not among its options">Other</T>
+                </span>
+                <span className="text-2xs text-secondary-label">
+                  <T>Type your own answer in the field below.</T>
+                </span>
+              </span>
+            </button>
+          </ComposerBanner.Body>
+        ) : null}
       </CollapsiblePanel>
     </Collapsible>
   );

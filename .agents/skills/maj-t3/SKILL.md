@@ -11,7 +11,7 @@ Dépôt : `t3code-perso`, branche `perso`, sous Windows. Utilise Git Bash et res
 Règles :
 
 - Si une étape échoue, arrête-toi, n'installe rien et explique la cause avec l'extrait du log. Ne contourne pas.
-- Ne pousse jamais. Ne lance jamais `melvyn/install.sh`, `melvyn/auto-update.sh` ni `melvyn/upgrade.sh`, ils sont pour Mac.
+- Ne pousse rien sans mon accord, voir l'étape 6. Ne lance jamais `melvyn/install.sh`, `melvyn/auto-update.sh` ni `melvyn/upgrade.sh`, ils sont pour Mac.
 - Ne ferme jamais une application toi-même et ne change pas la version globale de Node.
 - `perso` est aussi un dossier : dans les commandes Git, écris `refs/heads/perso` et termine par `--`.
 
@@ -46,13 +46,14 @@ En cas de conflit :
 - `pnpm-lock.yaml` : prends la version upstream (`git checkout --theirs`). Si un de nos ajouts change une dépendance, régénère-le avec le pnpm de `package.json`.
 - Vérifie qu'il ne reste rien : `git diff --name-only --diff-filter=U` et `git diff --check`.
 
+Vérifie que `.claude/skills` est resté un lien vers `.agents/skills` : `test -L .claude/skills`. S'il est devenu un fichier texte, les skills du projet disparaissent de Claude Code. Active alors le mode développeur de Windows, puis lance `git config core.symlinks true`, supprime ce fichier et restaure-le avec `git checkout -- .claude/skills`. Ne le remplace jamais par une copie, elle créerait des conflits.
+
 Relis aussi les fichiers fusionnés sans conflit que nous modifions : une fusion propre peut quand même casser un ajout.
 
 ## 3. Compiler et vérifier
 
 ```bash
 echo "$TAG" > melvyn/BASE
-git add -A
 NODE=$(sed -nE 's/^ *"node": *"([0-9.]+)".*/\1/p' package.json | head -1)
 fnm list | grep -q "v$NODE" || fnm install "$NODE"
 fnm exec --using="$NODE" "C:/Program Files/Git/bin/bash.exe" melvyn/build-web.sh
@@ -65,7 +66,16 @@ La compilation prend environ 5 minutes, lance-la en arrière-plan. `apps/web/dis
 
 ## 4. Commiter et installer
 
-1. `git status --short` ne doit montrer aucun fichier inattendu. Commite la fusion : `Passage à T3 Code <TAG>`. Ne saute pas le hook. S'il échoue, corrige.
+1. `git status --short` ne doit montrer aucun fichier inattendu. Ajoute tout, corrections comprises, puis commite avec le Node du dépôt, dont le hook a besoin :
+
+   ```bash
+   git add -A
+   fnm exec --using="$NODE" git commit -m "Passage à T3 Code $TAG"
+   git status --porcelain
+   ```
+
+   La dernière commande ne doit rien afficher. Ne saute pas le hook. S'il échoue, corrige.
+
 2. Demande-moi de fermer T3 Code Raphael et attends ma réponse. Vérifie ensuite :
 
    ```bash
@@ -86,3 +96,13 @@ La compilation prend environ 5 minutes, lance-la en arrière-plan. `apps/web/dis
 ## 5. Rendre compte
 
 Dis-moi la version installée, les conflits réglés, le résultat des contrôles, la branche et le dossier de sauvegarde, et ce que je dois vérifier dans l'app. Signale les anciennes sauvegardes (plus de 1 Go chacune) sans les supprimer.
+
+## 6. Proposer de pousser
+
+Seulement si la mise à jour est installée et que tout a réussi. Montre `git log --oneline origin/perso..refs/heads/perso --first-parent`, demande-moi si tu peux pousser `perso` vers `origin`, et attends mon accord. Ensuite :
+
+```bash
+git push --no-follow-tags origin refs/heads/perso:refs/heads/perso
+```
+
+Seulement cette branche, sans tag et sans forcer. Si le push est refusé, arrête-toi et explique. Le push reste désactivé sur `melvynx` et `upstream`.

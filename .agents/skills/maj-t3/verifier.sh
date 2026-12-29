@@ -17,7 +17,10 @@ npx -y "$pnpm" install --frozen-lockfile --filter . --filter "@t3tools/web..." \
 (cd apps/web && node_modules/.bin/playwright install chromium) >"$logs/playwright.log" 2>&1 ||
   { tail -30 "$logs/playwright.log"; exit 1; }
 
-mapfile -t files < <(git diff --name-only --diff-filter=d "$tag" -- apps packages | grep -E '\.tsx?$')
+mapfile -t files < <({
+  git diff --name-only --diff-filter=d "$tag" -- apps packages
+  git ls-files --others --exclude-standard -- apps packages
+} | grep -E '\.tsx?$' | sort -u)
 (( ${#files[@]} > 0 )) || { echo "aucun fichier modifié par rapport à $tag"; exit 1; }
 
 # Les tests modifiés, et ceux placés à côté d'un fichier modifié.

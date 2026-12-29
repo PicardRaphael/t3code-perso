@@ -6,18 +6,22 @@ Version personnelle de [T3 Code](https://github.com/pingdotgg/t3code) pour Windo
 
 - L'interface de Melvynx, sans modification : barre latérale compacte, sous-chats, groupement par statut, icônes Phosphor, thème Claude Code. Le détail est dans `melvyn/README.md`.
 - `perso/installer.mjs` : l'installateur Windows. Il copie le T3 Code officiel sans le modifier, y met notre interface et nomme le résultat « T3 Code Raphael ».
-- `.agents/skills/maj-t3` : le skill de mise à jour, visible aussi par `.claude/skills`, qui est un lien.
+- `.agents/skills/maj-t3` : le skill de mise à jour, avec son script de vérification.
+- `.agents/skills/t3-dev` : le skill pour apprendre, modifier ou optimiser le code.
+
+Claude Code voit ces skills par `.claude/skills`, un lien symbolique d'upstream vers `.agents/skills`. Garde-le tel quel.
 
 L'app est dans `%LOCALAPPDATA%\Programs\T3 Code Raphael`. Ses données sont dans `~/.t3-personal`, séparées de celles de l'app officielle. Ses mises à jour automatiques sont coupées. L'installateur ajoute aussi le skill `sous-chat` dans `~/.claude/skills` et `~/.codex/skills`, s'il n'y est pas déjà.
 
-Branche de travail : `perso`. Remotes en lecture seule : `melvynx` et `upstream`. `melvyn/BASE` contient la version de T3 Code sur laquelle le dépôt est basé.
+Branche de travail : `perso`. Dépôt personnel : `origin`, où seule `perso` est poussée. Remotes en lecture seule : `melvynx` et `upstream`. `melvyn/BASE` contient la version de T3 Code sur laquelle le dépôt est basé.
 
 ## Compiler
 
 Depuis Git Bash, à la racine, avec la version de Node indiquée dans `package.json` (`engines.node`). Le Node global ne change pas.
 
 ```bash
-fnm exec --using=26.15.1 "C:/Program Files/Git/bin/bash.exe" melvyn/build-web.sh
+NODE=$(sed -nE 's/^ *"node": *"([0-9.]+)".*/\1/p' package.json | head -1)
+fnm exec --using="$NODE" "C:/Program Files/Git/bin/bash.exe" melvyn/build-web.sh
 ```
 
 Résultat : `apps/web/dist/index.html`. Compte environ 5 minutes.

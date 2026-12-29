@@ -272,6 +272,7 @@ import {
   sourceControlHostIcon,
 } from "./CommandPaletteAddProject";
 import { useCommandPaletteThreadActions } from "./CommandPaletteThreadActions";
+import { useRuntimeModeResetPaletteItem } from "./CommandPaletteRuntimeModeReset";
 import {
   CommandPaletteThreadQueryContext,
   useCommandPaletteThreadItems,
@@ -998,6 +999,7 @@ function OpenCommandPaletteDialog(props: {
     threadRef: activeThread ? scopeThreadRef(activeThread.environmentId, activeThread.id) : null,
     projectCwd: currentProjectCwd,
   });
+  const runtimeModeResetItem = useRuntimeModeResetPaletteItem();
   const currentProjectCwdForBrowse =
     workspaceFolder === null &&
     browseEnvironmentId &&
@@ -1934,6 +1936,7 @@ function OpenCommandPaletteDialog(props: {
   }
 
   actionItems.push(...currentThreadActionItems);
+  actionItems.push(runtimeModeResetItem);
 
   actionItems.push({
     kind: "action",

@@ -8,6 +8,7 @@ import { orchestrationEnvironment } from "../../state/orchestration";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useUiStateStore } from "../../uiStateStore";
 import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
+import { askingThreadKeys, resolveSubchatDots } from "./projectStatusOrder";
 import {
   previewSidebarStatusThreads,
   resolveSidebarStatusSections,
@@ -38,6 +39,8 @@ export interface SidebarStatusSectionList {
 
 export function useSidebarStatusSections(input: {
   readonly enabled: boolean;
+  /** Off, the threads keep their project folders and only their statuses are resolved. */
+  readonly listsSections: boolean;
   readonly threads: readonly EnvironmentThreadShell[];
   readonly routeThreadKey: string | null;
   readonly subchatLinks: Relations | null;
@@ -64,21 +67,17 @@ export function useSidebarStatusSections(input: {
   const asking = useAskingThreads(enabled ? threads : NO_THREADS, loadLastReply);
   const parents = subchatParents(enabled ? threads : NO_THREADS, subchatLinks);
   const rootOf = (thread: EnvironmentThreadShell) => sidebarStatusRoot(keyOf(thread), parents);
+  const statusThreads = (enabled ? threads : NO_THREADS).map((thread) => ({
+    ...thread,
+    // A dropped connection keeps the last known status, so rows don't move on every reconnect.
+    connectionPhase: undefined,
+    lastVisitedAt: resolveThreadLastVisitedAt(
+      thread.lastVisitedAt,
+      localLastVisitedAtById?.[keyOf(thread)],
+    ),
+  }));
   const sectionByKey = enabled
-    ? resolveSidebarStatusSections(
-        threads.map((thread) => ({
-          ...thread,
-          // A dropped connection keeps the last known status, so rows don't move on every reconnect.
-          connectionPhase: undefined,
-          lastVisitedAt: resolveThreadLastVisitedAt(
-            thread.lastVisitedAt,
-            localLastVisitedAtById?.[keyOf(thread)],
-          ),
-        })),
-        keyOf,
-        parents,
-        asking,
-      )
+    ? resolveSidebarStatusSections(statusThreads, keyOf, parents, asking)
     : null;
 
   // Opening a Review thread reads it. It stays in Review until another thread opens, so the row
@@ -96,16 +95,15 @@ export function useSidebarStatusSections(input: {
       : undefined;
   const heldRoot = routeThread ? rootOf(routeThread) : null;
 
+  const sectionOf = (thread: EnvironmentThreadShell): SidebarStatusSection =>
+    heldRoot !== null && rootOf(thread) === heldRoot
+      ? "review"
+      : (sectionByKey?.get(keyOf(thread)) ?? "done");
   const sections =
-    sectionByKey === null
+    sectionByKey === null || !input.listsSections
       ? null
       : SIDEBAR_STATUS_SECTIONS.flatMap((section): SidebarStatusSectionList[] => {
-          const members = threads.filter(
-            (thread) =>
-              (heldRoot !== null && rootOf(thread) === heldRoot
-                ? "review"
-                : sectionByKey.get(keyOf(thread))) === section,
-          );
+          const members = threads.filter((thread) => sectionOf(thread) === section);
           if (members.length === 0) return [];
           const collapsed = collapsedSections.includes(section);
           const { shown, hidden } = previewSidebarStatusThreads(
@@ -131,6 +129,9 @@ export function useSidebarStatusSections(input: {
 
   return {
     statusSections: sections,
+    sectionOf,
+    askingKeys: askingThreadKeys(statusThreads, keyOf, parents, asking),
+    subchatDots: resolveSubchatDots(statusThreads, keyOf, parents),
     toggleStatusSection: (section: SidebarStatusSection) =>
       setCollapsedSections((current) =>
         current.includes(section)

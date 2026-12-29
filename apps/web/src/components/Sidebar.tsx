@@ -143,6 +143,7 @@ import {
   useThreadSelectionStore,
 } from "../threadSelectionStore";
 import {
+  ThreadArchiveBlockedError,
   canTurnThreadIntoProject,
   useMarkThreadVisited,
   useThreadActions,
@@ -197,6 +198,7 @@ import {
   resolveActiveThreadRouteRef,
   resolveThreadRouteTarget,
 } from "../threadRoutes";
+import { archiveThreadsInTurn } from "../bulkArchive";
 import type { SidebarThreadSummary } from "../types";
 import { resolveSidebarRowLayout } from "./sidebar/sidebarRowLayout";
 import { cn } from "~/lib/utils";
@@ -281,6 +283,8 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { restoreFocusOnThreadReenter } from "../lib/terminalFocus";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
+import { sortThreadsByStatus } from "./sidebar/projectStatusOrder";
+import { SidebarQuickLinks } from "./sidebar/SidebarQuickLinks";
 import {
   SidebarStatusSectionHeader,
   SidebarStatusShowMore,
@@ -663,10 +667,28 @@ function useSidebarThreads(input: {
     visibleSnoozedThreads,
     visibleWorkingThreads,
   } = shelves;
+  const {
+    statusSections,
+    toggleStatusSection,
+    toggleDoneShowAll,
+    sectionOf,
+    askingKeys,
+    subchatDots,
+  } = useSidebarStatusSections({
+    enabled: statusView || folderGroups !== null,
+    listsSections: statusView,
+    threads: activeThreads,
+    routeThreadKey: routeRowThreadKey,
+    subchatLinks,
+  });
   const projectFolders =
     folderGroups === null
       ? null
-      : groupSidebarThreadsByProject(folderGroups, activeThreads, keepEmpty).map((folder) => {
+      : groupSidebarThreadsByProject(
+          folderGroups,
+          sortThreadsByStatus(activeThreads, sectionOf),
+          keepEmpty,
+        ).map((folder) => {
           const collapsed = !resolveProjectExpanded(
             projectExpandedById,
             sidebarFolderExpansionKeys(folder.group),
@@ -690,15 +712,10 @@ function useSidebarThreads(input: {
                   ...routeThreadOnly(tail, routeRowThreadKey),
                 ],
             hiddenThreads: listsAll ? EMPTY_THREADS : hidden,
+            hidesQuestion: !listsAll && hidden.some((t) => askingKeys.has(threadShellKey(t))),
             canShowLess: showAll && hidden.length > 0,
           };
         });
-  const { statusSections, toggleStatusSection, toggleDoneShowAll } = useSidebarStatusSections({
-    enabled: statusView,
-    threads: activeThreads,
-    routeThreadKey: routeRowThreadKey,
-    subchatLinks,
-  });
   const orderedThreads = [
     ...pinnedThreads,
     ...((projectFolders ?? statusSections)?.flatMap((folder) => folder.threads) ?? activeThreads),
@@ -747,6 +764,8 @@ function useSidebarThreads(input: {
     workingShelfExpanded,
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
     projectFolders,
+    askingKeys,
+    subchatDots,
     statusSections,
     toggleStatusSection,
     toggleDoneShowAll,
@@ -1529,6 +1548,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     workingShelfExpanded,
     toggleWorkingShelf,
     projectFolders,
+    askingKeys,
+    subchatDots,
     statusSections,
     toggleStatusSection,
     toggleDoneShowAll,
@@ -3120,6 +3141,49 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     }
   };
 
+  /** `busyCount` threads of the selection were already working, so they are not in `threads`. */
+  const archiveThreads = async (
+    threads: ReadonlyArray<SidebarThreadSummary>,
+    busyCount: number,
+  ) => {
+    const api = readLocalApi();
+    if (!api) return;
+    if (confirmThreadArchive) {
+      const confirmed = await settlePromise(() =>
+        api.dialogs.confirm(
+          gt`${plural(
+            { count: threads.length },
+            {
+              one: part`Archive ${{ count: threads.length }} thread?`,
+              other: part`Archive ${{ count: threads.length }} threads?`,
+            },
+          )}`,
+        ),
+      );
+      if (confirmed._tag === "Failure" || !confirmed.value) return;
+    }
+    const result = await archiveThreadsInTurn({
+      targets: threads.map((thread) => scopeThreadRef(thread.environmentId, thread.id)),
+      isBusyError: Schema.is(ThreadArchiveBlockedError),
+      archive: (threadRef, onArchived) => archiveThread(threadRef, { onArchived }),
+    });
+    removeFromSelection(result.archived.map(scopedThreadKey));
+    const skipped = busyCount + result.busyCount;
+    const archivedCount = result.archived.length;
+    toastManager.add(
+      stackedThreadToast({
+        type: result.failedCount > 0 ? "error" : "success",
+        title: gt`${{ archivedCount }} archived, ${{ skippedCount: skipped + result.failedCount }} skipped`,
+        description:
+          result.failedCount > 0
+            ? (thrownErrorMessage(result.firstError, messages) ?? gt`An error occurred.`)
+            : skipped > 0
+              ? gt`Threads that are still working are not archived.`
+              : undefined,
+      }),
+    );
+  };
+
   const handleMultiSelectContextMenu = useStableCallback(
     async (position: { x: number; y: number }, source: ContextMenuSource) => {
       const api = readLocalApi();
@@ -3170,6 +3234,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         (thread) =>
           canMarkLatestRunUnread(thread.latestRun, thread.source) &&
           threadRuntimeCanArchive(thread.runtime),
+      );
+      const archivableThreads = selectedThreads.filter((thread) =>
+        threadRuntimeCanArchive(thread.runtime),
       );
       // Presets sync across environments, so the first selected thread's stand for all.
       const menuOpenedAt = new Date();
@@ -3249,6 +3316,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ],
             [
               {
+                id: "archive",
+                label: gt`Archive (${{ count: archivableThreads.length }})`,
+                disabled: archivableThreads.length === 0 || !canOperateThreads(archivableThreads),
+              },
+              {
                 id: "delete",
                 label: gt`Delete (${{ count }})`,
                 destructive: true,
@@ -3273,7 +3345,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   );
                   return current && current.settledOverride !== "settled" ? [current] : [];
                 })
-              : selectedThreads;
+              : clicked.value === "archive"
+                ? archivableThreads
+                : selectedThreads;
       if (clicked.value === "settle" && actionTargets.length === 0) return;
       if (
         clicked.value !== "mark-unread" &&
@@ -3350,6 +3424,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           markThreadUnread(scopeThreadRef(thread.environmentId, thread.id));
         }
         clearSelection();
+        return;
+      }
+      if (clicked.value === "archive") {
+        await archiveThreads(archivableThreads, count - archivableThreads.length);
         return;
       }
       if (clicked.value !== "delete") return;
@@ -3963,6 +4041,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
+            {isSearchingThreads ? null : <SidebarQuickLinks />}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
@@ -4203,6 +4282,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           key={threadKey}
                           branch={tree.rows.get(threadKey)}
                           toggleBranch={tree.toggle}
+                          asksUser={askingKeys.has(threadKey)}
+                          subchatDot={
+                            tree.rows.get(threadKey)?.collapsed
+                              ? (subchatDots.get(threadKey) ?? null)
+                              : null
+                          }
                           sortableId={threadKey}
                           contextDrag={isContextDrag}
                           sortableDisabled={
@@ -4467,6 +4552,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               group={folder.group}
                               collapsed={folder.collapsed}
                               hiddenThreads={folder.hiddenThreads}
+                              hidesQuestion={folder.hidesQuestion}
                               onDragProject={manualProjectOrder ? setDraggedProjectKey : undefined}
                               draggedProject={draggedProject}
                               onDropProject={dropProject}

@@ -161,6 +161,9 @@ import {
   SidebarThreadHostPressureIcon,
   SidebarThreadHostPressureLine,
 } from "./SidebarThreadHostPressure";
+import { HiddenThreadsDot } from "./SidebarProjectFolderHeader";
+import type { ProjectFolderDot } from "@t3tools/client-runtime/state/thread-list";
+import { ThreadRuntimeModeBadge } from "./ThreadRuntimeModeBadge";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import {
   resolveSidebarRowLines,
@@ -889,6 +892,10 @@ type SidebarThreadRowProps = {
   /** Outline rows: the last row ends the group's connector line. */
   branch?: import("./subchatTree").Branch | undefined;
   toggleBranch?: (key: string) => void;
+  /** The thread finished on a question to the user in plain text. */
+  asksUser?: boolean | undefined;
+  /** Set while the row's sub-chats are folded away: their most pressing status. */
+  subchatDot?: ProjectFolderDot | null | undefined;
   lastInGroup?: boolean | undefined;
   /** The heading of this row's group is being dragged, and the row moves with it. */
   followsGroupDrag?: boolean | undefined;
@@ -1129,15 +1136,24 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
-  const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
+  const { isUnread, status, isWoke, ...resolvedStatus } = resolveSidebarThreadStatus(
     thread,
     lastVisitedAt,
     props.wokeAt,
     gt,
   );
+  const topStatus =
+    props.asksUser &&
+    (resolvedStatus.topStatus === null || resolvedStatus.topStatus.icon === "done")
+      ? {
+          label: gt`Waiting for your reply`,
+          icon: "input" as const,
+          className: "text-warning-foreground",
+        }
+      : resolvedStatus.topStatus;
   const shouldRecede = shouldRecedeThreadListRow({
     status,
-    isUnread,
+    isUnread: isUnread || topStatus?.icon === "input",
     isWoke,
     isActive: props.isActive,
     isSelected,
@@ -1600,6 +1616,11 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const hostPressureIcon = (
     <SidebarThreadHostPressureIcon environmentId={thread.environmentId} threadId={thread.id} />
   );
+
+  const runtimeModeBadge =
+    variantAction === "unsettle" || props.preview ? null : (
+      <ThreadRuntimeModeBadge thread={thread} canOperate={canOperateThread} />
+    );
 
   const environmentIcon = (
     <EnvironmentMachineIcon
@@ -2128,7 +2149,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             ) : multiline ? (
               titleLineItems
             ) : null}
+            {props.subchatDot ? <HiddenThreadsDot dot={props.subchatDot} /> : null}
             {pinIndicator}
+            {runtimeModeBadge}
             {hostPressureIcon}
             {multiline || !shows("terminals") ? null : terminalStatusIcon}
             {multiline || !shows("issues") ? null : issueBadge}
@@ -2370,6 +2393,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
               {/* Left of the status slot, the pin would slide when hover swaps the
                   label for the wider row controls. */}
               {pinIndicator}
+              {runtimeModeBadge}
               {hostPressureIcon}
               {renderLine("top", topTokens.slice(leadingTopTokens))}
             </div>

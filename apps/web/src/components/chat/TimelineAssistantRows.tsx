@@ -28,6 +28,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
 import { MessageCopyButton } from "./MessageCopyButton";
+import { SendToThreadButton } from "./SendToThreadButton";
 import { AssistantCitationSource } from "./AssistantCitationSource";
 import { resolveAssistantMessageCopyState } from "./MessagesTimeline.logic";
 import { cn } from "~/lib/utils";
@@ -304,6 +305,10 @@ function AssistantMessageMeta({
       ) : null}
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
+      ) : null}
+      {/* Absent in the guest view, like the fork button. */}
+      {!message.streaming && ctx.threadRef && ctx.onForkFromRun && message.text.trim() ? (
+        <SendToThreadButton source={ctx.threadRef} reply={message.text} />
       ) : null}
       {!copyStreaming && message.text?.trim() && (
         <ReadAloudButton

@@ -4,8 +4,14 @@ Version personnelle de [T3 Code](https://github.com/pingdotgg/t3code) pour Windo
 
 ## Ce qui change
 
-- L'interface de Melvynx, sans modification : barre latérale compacte, sous-chats, groupement par statut, icônes Phosphor, thème Claude Code. Le détail est dans `melvyn/README.md`.
+- L'interface de Melvynx : barre latérale compacte, sous-chats, groupement par statut, icônes Phosphor, thème Claude Code. Le détail est dans `melvyn/README.md`.
 - `perso/installer.mjs` : l'installateur Windows. Il copie le T3 Code officiel sans le modifier, y met notre interface et nomme le résultat « T3 Code Raphael ».
+- Mode d’autorisation : un bouclier dans la barre latérale marque les fils au-dessus du mode par défaut de leur projet, avec un clic pour les y remettre. La palette de commandes a une action pour tous les fils à la fois. Elle ne fait que baisser les droits.
+- Limites d’utilisation : une roue à côté des Paramètres se remplit avec la limite la plus entamée du compte ouvert. Un clic montre chaque limite et son heure de réinitialisation.
+- Raccourcis sous la recherche : « Artefacts » ouvre `claude.ai/artifacts` dans le navigateur, « Tâches planifiées » ouvre la page de T3 Code.
+- Statuts dans l’affichage par projet : chaque projet trie ses fils (attend une réponse, à relire, en cours, terminé). Une question posée en texte simple par l’agent compte comme une attente, y compris pour la pastille d’un projet replié. Un parent replié porte la pastille de ses sous-chats.
+- « Envoyer à un autre fil », sous chaque réponse : choix du fil dans la liste des projets, note facultative. Si le fil travaille, le message attend la fin de son tour.
+- « Archiver (n) » dans le menu de plusieurs fils sélectionnés, juste avant « Supprimer ». Les fils en cours de travail sont ignorés, et « Annuler » les restaure tous.
 - `.agents/skills/maj-t3` : le skill de mise à jour, avec son script de vérification.
 - `.agents/skills/t3-dev` : le skill pour apprendre, modifier ou optimiser le code.
 

@@ -14,7 +14,7 @@ Version personnelle de [T3 Code](https://github.com/pingdotgg/t3code) pour Windo
 - « Archiver (n) » dans le menu de plusieurs fils sélectionnés, juste avant « Supprimer ». Les fils en cours de travail sont ignorés, et « Annuler » les restaure tous.
 - Survol d'une pastille de statut dans la vue par projets : une infobulle explique ce qu'elle veut dire. Le bouton d'archivage n'y apparaît plus au survol, il reste dans le clic droit. Vaut aussi pour le point d'un projet replié.
 - Pastille « ? » quand la dernière réponse pose une question, et pastille « personne » quand elle laisse seulement une action à faire (« Colle-moi les liens »). C'est deviné d'après le texte.
-- Tâches de fond en bas du chat : une carte avec une roue, un titre court et le chrono. Une attente de CI affiche « CI en cours · PR 367 », deviné d'après le texte de l'agent. La roue ne montre pas de progression.
+- Tâches de fond en bas du chat : une carte avec une roue, un titre court et le chrono. Une attente de CI affiche « CI en cours · PR 367 », deviné d'après le texte de l'agent. Un clic sur « PR 367 » ouvre la page de la PR, dans le navigateur de T3 Code si les liens y sont réglés. La roue ne montre pas de progression.
 - `.agents/skills/maj-t3` : le skill de mise à jour, avec son script de vérification.
 - `.agents/skills/t3-dev` : le skill pour apprendre, modifier ou optimiser le code.
 

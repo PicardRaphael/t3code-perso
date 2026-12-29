@@ -28,8 +28,8 @@ type Load = ComponentProps<typeof Asking>["load"];
 
 const forgetAnswers = () => {
   const stack = new DisposableStack();
-  window.localStorage.removeItem("t3.sidebar.asking.2");
-  stack.defer(() => window.localStorage.removeItem("t3.sidebar.asking.2"));
+  window.localStorage.removeItem("t3.sidebar.asking.3");
+  stack.defer(() => window.localStorage.removeItem("t3.sidebar.asking.3"));
   return stack;
 };
 

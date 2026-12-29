@@ -11,6 +11,8 @@ describe("replyRequest", () => {
     "C'est prêt.\n\n**À toi :** compare les deux, puis dis-moi laquelle on garde.",
     "**Ce que tu dois faire**\n1. Regarde la page.\n2. Réponds « Go ».",
     "Pour lancer, il me manque toujours ton OK sur le budget.",
+    "Les deux versions sont prêtes. J'attends ton choix.",
+    "Dis-moi si je fusionne.",
   ])("sees a question in %j", (reply) => {
     expect(replyRequest(reply)).toBe("question");
   });
@@ -21,6 +23,7 @@ describe("replyRequest", () => {
     "Le reste me convient.\n\nColle-moi ensuite les liens. Je relirai les tickets.",
     "**Reste à faire de ton côté** : faire contrôler IA-680, puis me donner le feu vert.",
     "Il te reste à regarder cette maquette dans son fil.",
+    "J'attends que tu ouvres la PR.",
   ])("sees something to do, not a question, in %j", (reply) => {
     expect(replyRequest(reply)).toBe("action");
   });
@@ -30,6 +33,9 @@ describe("replyRequest", () => {
     "Everything is live. Nothing needed from you.",
     "C'est en ligne.\n\n**À faire de ton côté :** rien.",
     "Installé et vérifié. Tu n’as rien à faire.",
+    "J'attends ton signal. Reviens me voir à l'un de ces moments :\n\n- **IA-681 :** la PR est ouverte.",
+    "Dis-moi quand la PR est ouverte et je lance l'analyse complète.",
+    "The analysis is ready to run. Let me know when the PR is open.",
     "I renamed the section « Ready to start? » to « Pricing ».",
     "See https://example.com/a?b=c for the log.",
     "Done.\n\n```ts\nconst ok = ready ? 1 : 2;\n```",

@@ -236,3 +236,39 @@ it("keeps the ticking timer out of the alert that says a task waits on you", asy
   // Every tick inside an alert is announced again.
   expect(timer.element().closest("[aria-live], [role]")?.getAttribute("role")).not.toBe("alert");
 });
+
+it("opens the pull request a CI wait names", async () => {
+  const url = "https://bitbucket.org/team/api/pull-requests/371";
+  const onOpenUrl = vi.fn();
+  await using screen = await render(
+    <ThreadNow
+      attention={null}
+      goal={null}
+      work={
+        backgroundWorkNowItems({
+          environmentId: EnvironmentId.make("test"),
+          threadId: ThreadId.make("thread"),
+          locale: undefined,
+          tasks: [
+            {
+              taskId: "ci",
+              itemId: TurnItemId.make("ci-item"),
+              kind: "command",
+              description: "Attend la CI de la PR 371",
+              awaited: true,
+            },
+          ],
+          turnItems: [],
+          stopDisabled: false,
+          stopping: false,
+          onStop: async () => undefined,
+          onOpenThread: () => undefined,
+          pullRequestUrl: () => url,
+          onOpenUrl,
+        }).background
+      }
+    />,
+  );
+  await screen.getByRole("link", { name: "PR 371" }).click();
+  expect(onOpenUrl).toHaveBeenCalledWith(url, expect.anything());
+});

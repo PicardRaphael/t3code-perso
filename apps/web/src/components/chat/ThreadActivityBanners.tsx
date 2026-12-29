@@ -29,7 +29,7 @@ import {
   TargetIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, type MouseEvent } from "react";
 import type { MessageResolver } from "~/i18n/messages";
 import { tickLiveDuration } from "~/lib/tickTextContent";
 import { isMacPlatform } from "~/lib/utils";
@@ -267,6 +267,8 @@ interface BackgroundWorkNowInput {
     environmentId?: EnvironmentId,
     intent?: SideThreadOpenIntent,
   ) => void;
+  readonly pullRequestUrl?: ((pullRequest: string) => string | null) | undefined;
+  readonly onOpenUrl?: ((url: string, event: MouseEvent) => void) | undefined;
 }
 
 function backgroundWorkNowItem(
@@ -310,6 +312,7 @@ function backgroundWorkNowItem(
     .toSorted((left, right) => right.updatedAtMs - left.updatedAtMs)[0];
   const named = !!only && !!input.tasks[0]?.description?.trim();
   const ci = !forUser && only && only.kind !== "subagent" ? parseCiWait(only.task.label) : null;
+  const ciUrl = ci?.pullRequest ? (input.pullRequestUrl?.(ci.pullRequest) ?? null) : null;
   // « PR 367 » shortens the task's text, so Details must offer the whole of it.
   const lineLabel = forUser || ci?.pullRequest ? undefined : only?.task.label;
   const startedAtMs = only?.startedAtMs ?? null;
@@ -342,9 +345,30 @@ function backgroundWorkNowItem(
         </Fragment>
       ))
     ) : ci?.pullRequest ? (
-      <T>
-        PR <Var>{ci.pullRequest}</Var>
-      </T>
+      ciUrl && input.onOpenUrl ? (
+        <InlineButton
+          tone="muted"
+          render={
+            <a
+              href={ciUrl}
+              target="_blank"
+              rel="noreferrer"
+              onClick={(event) => {
+                event.preventDefault();
+                input.onOpenUrl?.(ciUrl, event);
+              }}
+            />
+          }
+        >
+          <T>
+            PR <Var>{ci.pullRequest}</Var>
+          </T>
+        </InlineButton>
+      ) : (
+        <T>
+          PR <Var>{ci.pullRequest}</Var>
+        </T>
+      )
     ) : named ? (
       <>
         {only?.label}

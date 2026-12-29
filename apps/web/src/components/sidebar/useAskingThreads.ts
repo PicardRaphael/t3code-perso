@@ -18,7 +18,7 @@ const Answers = Schema.Record(
   }),
 );
 // Renamed whenever replyRequest changes its mind, so stored answers are read again.
-const STORAGE_KEY = "t3.sidebar.asking.2";
+const STORAGE_KEY = "t3.sidebar.asking.3";
 const NO_ANSWERS: typeof Answers.Type = {};
 const MAX_STORED_ANSWERS = 300;
 const MAX_ATTEMPTS = 3;

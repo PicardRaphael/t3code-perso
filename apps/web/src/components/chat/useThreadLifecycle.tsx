@@ -28,7 +28,7 @@ import {
   AuthSourceControlWriteScope,
 } from "@t3tools/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { RepositoryIdentity, ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { effectiveSnoozed, threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
@@ -90,6 +90,8 @@ import {
   goalNowItem,
   runStopNowItem,
 } from "./ThreadActivityBanners";
+import { ciPullRequestUrl } from "../../ciWait";
+import { useOpenLink } from "../../browser/useOpenLink";
 import { useForceStopThread } from "./useForceStopThread";
 import { useAtomValue } from "@effect/atom-react";
 import type { RunStopPresentation } from "@t3tools/client-runtime/state/thread-execution";
@@ -133,6 +135,7 @@ interface ThreadLifecycleInput {
   readonly limitRecoveryHoldsSnooze: boolean;
   readonly activeLatestRun: EnvironmentThreadShell["latestRun"];
   readonly activeProjectCwd: string | null;
+  readonly activeProjectIdentity: RepositoryIdentity | null | undefined;
   readonly serverConfig: EnvironmentServerConfig | null;
   readonly runtimeMode: RuntimeMode;
   readonly isWorking: boolean;
@@ -187,6 +190,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     activeLatestRun,
     limitRecoveryHoldsSnooze,
     activeProjectCwd,
+    activeProjectIdentity,
     serverConfig,
     runtimeMode,
     isWorking,
@@ -208,6 +212,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     scrollToEnd,
     persistThreadSettingsForNextTurn,
   } = input;
+  const openLink = useOpenLink(activeThreadRef);
   const gt = useGT();
   const messages = useMessages();
   const locale = useFormattingLocale();
@@ -714,6 +719,13 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
           stopping: isStoppingBackgroundWork,
           onStop: handleStopBackgroundWorkStable,
           onOpenThread: onOpenRelatedThreadStable,
+          pullRequestUrl: (pullRequest) =>
+            ciPullRequestUrl(
+              pullRequest,
+              activeThreadShell?.pullRequests ?? [],
+              activeProjectIdentity,
+            ),
+          onOpenUrl: (url, event) => void openLink(url, { event }).catch(console.error),
         },
         messages,
       )

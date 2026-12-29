@@ -19,12 +19,12 @@ const NOTHING_TO_DO = any(
 const QUESTION = any(
   // A question, unless it only quotes one: « On y va ? ».
   /\?[*_]*(?:\s*$|\s+(?![\s»"”]))/u,
-  // French: a direct request for an answer.
-  /(?:^|[^\p{L}])(?:dis|confirme|réponds)-(?:le-)?moi(?!\p{L})/u,
+  // French: a direct request for an answer. « Dis-moi quand c'est mergé » is for later.
+  /(?:^|[^\p{L}])(?:dis|confirme|réponds)-(?:le-)?moi(?!\p{L}|[\s*_]+(?:quand|dès|une fois|lorsque?)(?!\p{L}))/u,
   /(?:^|[^\p{L}])(?:dis|réponds|tape|écris) [*_]*[«"“]/u,
-  /(?:j['’]attends|il me (?:manque|faut)|j['’]ai besoin de) (?:toujours |encore |juste )?(?:ton|ta|tes|que tu)(?!\p{L})/u,
+  /(?:j['’]attends|il me (?:manque|faut)|j['’]ai besoin de) (?:toujours |encore |juste )?(?:ton|ta|tes) (?:ok|go|accord|feu vert|aval|avis|validation|confirmation|réponses?|choix|décisions?|arbitrages?|retours?)(?!\p{L})/u,
   // English.
-  /(?:let me know|tell me|waiting (?:for|on) you|up to you|i need your|needs? your|your (?:call|turn|go-ahead))(?!\p{L})/u,
+  /(?:(?:let me know|tell me)(?! (?:when|once|as soon as)(?!\p{L}))|waiting (?:for|on) you|up to you|i need your|needs? your|your (?:call|turn|go-ahead))(?!\p{L})/u,
   /(?:^|[^\p{L}])(?:reply|say|answer)(?: with)? [*_]*[«"“]/u,
 );
 
@@ -34,6 +34,8 @@ const ACTION = any(
   /ce (?:que tu dois|qu['’]il te (?:reste à|faut)) faire/u,
   /il (?:ne )?te reste (?:juste |encore |plus qu['’])?à /u,
   /(?:^|[^\p{L}])(?:donne|écris|envoie|montre|colle)-(?:le-)?moi(?!\p{L})/u,
+  // Not « j'attends ton signal », which only says the agent is idle.
+  /(?:j['’]attends que tu|(?:il me (?:manque|faut)|j['’]ai besoin (?:de|que)) (?:toujours |encore |juste )?(?:ton|ta|tes|tu))(?!\p{L})/u,
 );
 
 export type ReplyRequest = "question" | "action";

@@ -7,13 +7,18 @@ import * as Schema from "effect/Schema";
 import { useEffect, useState } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
-import { replyAsksUser } from "./replyAsksUser";
+import { type ReplyRequest, replyRequest } from "./replyAsksUser";
 
-/** Per thread, whether the reply of its latest finished run asks the user something. */
+/** Per thread, what the reply of its latest finished run asks of the user. */
 const Answers = Schema.Record(
   Schema.String,
-  Schema.Struct({ runId: Schema.String, asks: Schema.Boolean }),
+  Schema.Struct({
+    runId: Schema.String,
+    asks: Schema.NullOr(Schema.Literals(["question", "action"])),
+  }),
 );
+// Renamed whenever replyRequest changes its mind, so stored answers are read again.
+const STORAGE_KEY = "t3.sidebar.asking.2";
 const NO_ANSWERS: typeof Answers.Type = {};
 const MAX_STORED_ANSWERS = 300;
 const MAX_ATTEMPTS = 3;
@@ -34,11 +39,11 @@ const keyOf = (thread: EnvironmentThreadShell) =>
 export function useAskingThreads(
   threads: readonly EnvironmentThreadShell[],
   loadLastReply: LoadLastReply,
-): ReadonlySet<string> {
-  const [answers, setAnswers] = useLocalStorage("t3.sidebar.asking", NO_ANSWERS, Answers);
+): ReadonlyMap<string, ReplyRequest> {
+  const [answers, setAnswers] = useLocalStorage(STORAGE_KEY, NO_ANSWERS, Answers);
   const [attempts, setAttempts] = useState<ReadonlyMap<string, number>>(() => new Map());
 
-  const asking = new Set<string>();
+  const asking = new Map<string, ReplyRequest>();
   let next: { thread: EnvironmentThreadShell; runId: string; tries: number } | null = null;
   for (const thread of threads) {
     const run = thread.latestRun;
@@ -46,7 +51,7 @@ export function useAskingThreads(
     const key = keyOf(thread);
     const answer = answers[key];
     if (answer !== undefined && answer.runId === run.runId) {
-      if (answer.asks) asking.add(key);
+      if (answer.asks) asking.set(key, answer.asks);
       continue;
     }
     if (resolveThreadConnectionStatus(thread) !== null) continue;
@@ -68,7 +73,7 @@ export function useAskingThreads(
       (result) => {
         if (controller.signal.aborted) return;
         if (result._tag === "Success") {
-          const asks = result.value !== null && replyAsksUser(result.value);
+          const asks = result.value === null ? null : replyRequest(result.value);
           setAnswers((current) => {
             const { [nextKey]: _previous, ...others } = current;
             return {

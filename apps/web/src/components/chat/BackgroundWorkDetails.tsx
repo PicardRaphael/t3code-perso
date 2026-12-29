@@ -19,7 +19,7 @@ import { useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useChildThreadInputs, useQuietThreadShell } from "../../state/entities";
 import { orchestrationEnvironment } from "../../state/orchestration";
 import { useEnvironmentQuery } from "../../state/query";
-import { InlineButton } from "../ui/button";
+import { Button } from "../ui/button";
 import { BackgroundWorkStatus } from "./AgentElapsed";
 import { CommandOutputPanel, useCommandOutputStreaming } from "./CommandOutputPanel";
 import { ShellCommandBlock } from "./ShellCommandBlock";
@@ -212,7 +212,9 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
   const repeatsLine =
     !!only && !only.addsToLine && (!only.outputItemId || only.outputItemId !== outputSeenFor);
   return (
-    <InlineButton
+    <Button
+      size="xs"
+      variant="ghost-muted"
       aria-expanded={open}
       aria-controls={panelId}
       // Expanding details that only repeat the line is noise, unless the line is cut off or already open.
@@ -220,7 +222,7 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
       onClick={() => setOpen(!open)}
     >
       {open ? <T>Hide</T> : <T>Details</T>}
-    </InlineButton>
+    </Button>
   );
 }
 

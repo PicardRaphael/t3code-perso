@@ -16,13 +16,11 @@ const NOTHING_TO_DO = any(
 );
 
 // JavaScript's \b ignores accented letters, so French endings use an explicit lookahead.
-const REQUEST = any(
+const QUESTION = any(
   // A question, unless it only quotes one: « On y va ? ».
   /\?[*_]*(?:\s*$|\s+(?![\s»"”]))/u,
-  // French: a heading for the user, or a direct request for an answer.
-  /(?:^|[\s*#])à (?:toi|faire de ton côté|toi de jouer)[\s*_]*(?::|de )/u,
-  /ce (?:que tu dois|qu['’]il te (?:reste à|faut)) faire/u,
-  /(?:^|[^\p{L}])(?:dis|donne|écris|envoie|confirme|réponds|montre|colle)-(?:le-)?moi(?!\p{L})/u,
+  // French: a direct request for an answer.
+  /(?:^|[^\p{L}])(?:dis|confirme|réponds)-(?:le-)?moi(?!\p{L})/u,
   /(?:^|[^\p{L}])(?:dis|réponds|tape|écris) [*_]*[«"“]/u,
   /(?:j['’]attends|il me (?:manque|faut)|j['’]ai besoin de) (?:toujours |encore |juste )?(?:ton|ta|tes|que tu)(?!\p{L})/u,
   // English.
@@ -30,8 +28,18 @@ const REQUEST = any(
   /(?:^|[^\p{L}])(?:reply|say|answer)(?: with)? [*_]*[«"“]/u,
 );
 
-/** Whether a finished reply ends by asking the user for an answer, a choice or an action. */
-export function replyAsksUser(reply: string): boolean {
+/** Something for the user to do, with no question to answer: « Colle-moi ensuite les liens ». */
+const ACTION = any(
+  /(?:^|[\s*#])à (?:toi|faire de ton côté|toi de jouer)[\s*_]*(?::|de )/u,
+  /ce (?:que tu dois|qu['’]il te (?:reste à|faut)) faire/u,
+  /il (?:ne )?te reste (?:juste |encore |plus qu['’])?à /u,
+  /(?:^|[^\p{L}])(?:donne|écris|envoie|montre|colle)-(?:le-)?moi(?!\p{L})/u,
+);
+
+export type ReplyRequest = "question" | "action";
+
+/** What a finished reply ends by asking of the user: an answer, something to do, or nothing. */
+export function replyRequest(reply: string): ReplyRequest | null {
   const tail = reply
     .replace(/```[\s\S]*?```/gu, "")
     .split(/\n\s*\n/u)
@@ -43,7 +51,8 @@ export function replyAsksUser(reply: string): boolean {
         .trim(),
     )
     .filter((paragraph) => paragraph !== "")
-    .slice(-TAIL_PARAGRAPHS)
-    .join("\n");
-  return !NOTHING_TO_DO.test(tail) && tail.split("\n").some((line) => REQUEST.test(line));
+    .slice(-TAIL_PARAGRAPHS);
+  if (NOTHING_TO_DO.test(tail.join("\n"))) return null;
+  if (tail.some((line) => QUESTION.test(line))) return "question";
+  return tail.some((line) => ACTION.test(line)) ? "action" : null;
 }

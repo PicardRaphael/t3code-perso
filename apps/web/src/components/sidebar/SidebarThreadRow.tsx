@@ -162,6 +162,8 @@ import {
   SidebarThreadHostPressureLine,
 } from "./SidebarThreadHostPressure";
 import { HiddenThreadsDot } from "./SidebarProjectFolderHeader";
+import type { ReplyRequest } from "./replyAsksUser";
+import { threadStatusMeaning } from "./statusMeaning";
 import type { ProjectFolderDot } from "@t3tools/client-runtime/state/thread-list";
 import { ThreadRuntimeModeBadge } from "./ThreadRuntimeModeBadge";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -893,7 +895,7 @@ type SidebarThreadRowProps = {
   branch?: import("./subchatTree").Branch | undefined;
   toggleBranch?: (key: string) => void;
   /** The thread finished on a question to the user in plain text. */
-  asksUser?: boolean | undefined;
+  asksUser?: ReplyRequest | undefined;
   /** Set while the row's sub-chats are folded away: their most pressing status. */
   subchatDot?: ProjectFolderDot | null | undefined;
   lastInGroup?: boolean | undefined;
@@ -1145,15 +1147,21 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
   const topStatus =
     props.asksUser &&
     (resolvedStatus.topStatus === null || resolvedStatus.topStatus.icon === "done")
-      ? {
-          label: gt`Waiting for your reply`,
-          icon: "input" as const,
-          className: "text-warning-foreground",
-        }
+      ? props.asksUser === "question"
+        ? {
+            label: gt`Waiting for your reply`,
+            icon: "input" as const,
+            className: "text-warning-foreground",
+          }
+        : {
+            label: gt`Something for you to do`,
+            icon: "action" as const,
+            className: "text-warning-foreground",
+          }
       : resolvedStatus.topStatus;
   const shouldRecede = shouldRecedeThreadListRow({
     status,
-    isUnread: isUnread || topStatus?.icon === "input",
+    isUnread: isUnread || topStatus?.icon === "input" || topStatus?.icon === "action",
     isWoke,
     isActive: props.isActive,
     isSelected,
@@ -1992,10 +2000,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     // so nothing on the line moves.
     const showSnoozeButton = false;
     // The label only steps aside for a control that takes its place.
+    // Rows under a project keep their status on hover, so its tooltip can be read. Settle and
+    // Archive stay in the right-click menu.
     const hoverControlRenders =
       variantAction === "unsnooze"
         ? props.snoozeSupported
-        : props.settlementSupported || (variantAction !== "unsettle" && showSnoozeButton);
+        : (!(inFolder && variantAction === "settle") && props.settlementSupported) ||
+          (variantAction !== "unsettle" && showSnoozeButton);
     return (
       <li
         data-thread-item={threadKey}
@@ -2215,7 +2226,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                         />
                       }
                       side="top"
-                      label={topStatus.label}
+                      label={
+                        <>
+                          <span className="block font-medium">{topStatus.label}</span>
+                          {threadStatusMeaning(gt, topStatus.icon, status === "limited")}
+                        </>
+                      }
                     >
                       <TopStatusIcon icon={topStatus.icon} className="size-3.5" />
                       <span role="status" className="sr-only">

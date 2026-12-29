@@ -22,13 +22,11 @@ import { commandDisplayText } from "@t3tools/client-runtime/work-log/command-lab
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, T, Var } from "gt-react";
 import {
-  CircleDashedIcon,
   CircleStopIcon,
   GitBranchIcon,
   MessageCircleIcon,
   ShieldQuestionIcon,
   TargetIcon,
-  TerminalIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { Fragment } from "react";
@@ -41,6 +39,8 @@ import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import type { ThreadNowItem } from "./ThreadNow";
+import { WaitRing } from "./WaitRing";
+import { parseCiWait } from "~/ciWait";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function extensionStatusBannerItem(
@@ -308,31 +308,29 @@ function backgroundWorkNowItem(
   const newest = rows
     .filter((row) => row.activity)
     .toSorted((left, right) => right.updatedAtMs - left.updatedAtMs)[0];
-  const isCommand = (row: (typeof rows)[number]) => row.task.kind !== "subagent";
+  const named = !!only && !!input.tasks[0]?.description?.trim();
+  const ci = !forUser && only && only.kind !== "subagent" ? parseCiWait(only.task.label) : null;
+  // « PR 367 » shortens the task's text, so Details must offer the whole of it.
+  const lineLabel = forUser || ci?.pullRequest ? undefined : only?.task.label;
   const startedAtMs = only?.startedAtMs ?? null;
   return {
     id: `${forUser ? "user-action" : "background-work"}:${input.threadId}`,
     icon: forUser ? (
       <UserExclamationIcon className="text-info-foreground" />
-    ) : rows.every(isCommand) ? (
-      <TerminalIcon />
     ) : (
-      <CircleDashedIcon />
+      <WaitRing tone={ci ? "ci" : "neutral"} />
     ),
+    card: true,
     title: forUser ? (
       <T>Waiting on you</T>
-    ) : only && typeof only.label !== "string" && only.task.label !== only.task.kind ? (
-      <>
-        {presentation.waiting ? (
-          <T>
-            Waiting · <Var>{only.label}</Var>
-          </T>
-        ) : (
-          <T>
-            Running · <Var>{only.label}</Var>
-          </T>
-        )}
-      </>
+    ) : ci ? (
+      <T>CI running</T>
+    ) : named ? (
+      presentation.waiting ? (
+        <T context="status of background work">Waiting</T>
+      ) : (
+        <T context="status of background work">Running</T>
+      )
     ) : (
       presentation.title
     ),
@@ -343,6 +341,15 @@ function backgroundWorkNowItem(
           {row.label}
         </Fragment>
       ))
+    ) : ci?.pullRequest ? (
+      <T>
+        PR <Var>{ci.pullRequest}</Var>
+      </T>
+    ) : named ? (
+      <>
+        {only?.label}
+        {only?.activity ? ` · ${only.activity}` : null}
+      </>
     ) : only ? (
       only.activity
     ) : newest ? (
@@ -362,7 +369,7 @@ function backgroundWorkNowItem(
         {startedAtMs === null ? null : (
           <span
             ref={tickLiveDuration(startedAtMs, resolve, input.locale)}
-            className="tabular-nums"
+            className="me-1.5 tabular-nums"
           />
         )}
         <BackgroundWorkDetailsTrigger
@@ -370,16 +377,21 @@ function backgroundWorkNowItem(
           threadId={input.threadId}
           tasks={input.tasks}
           turnItems={input.turnItems}
-          lineLabel={forUser ? undefined : only?.task.label}
+          lineLabel={lineLabel}
         />
         {input.showStop ? (
-          <InlineButton disabled={input.stopDisabled} onClick={() => void input.onStop()}>
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            disabled={input.stopDisabled}
+            onClick={() => void input.onStop()}
+          >
             {input.stopping ? (
               <T>Stopping...</T>
             ) : (
               <T context="verb, stops background work">Stop</T>
             )}
-          </InlineButton>
+          </Button>
         ) : null}
       </>
     ),
@@ -390,7 +402,7 @@ function backgroundWorkNowItem(
         tasks={input.tasks}
         turnItems={input.turnItems}
         onOpenThread={onOpenThread}
-        lineLabel={forUser ? undefined : only?.task.label}
+        lineLabel={lineLabel}
       />
     ),
   };

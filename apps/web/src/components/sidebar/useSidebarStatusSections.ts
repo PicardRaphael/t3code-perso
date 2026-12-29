@@ -64,7 +64,8 @@ export function useSidebarStatusSections(input: {
     reportFailure: false,
     reportDefect: false,
   });
-  const asking = useAskingThreads(enabled ? threads : NO_THREADS, loadLastReply);
+  const requests = useAskingThreads(enabled ? threads : NO_THREADS, loadLastReply);
+  const asking = new Set(requests.keys());
   const parents = subchatParents(enabled ? threads : NO_THREADS, subchatLinks);
   const rootOf = (thread: EnvironmentThreadShell) => sidebarStatusRoot(keyOf(thread), parents);
   const statusThreads = (enabled ? threads : NO_THREADS).map((thread) => ({
@@ -131,6 +132,7 @@ export function useSidebarStatusSections(input: {
     statusSections: sections,
     sectionOf,
     askingKeys: askingThreadKeys(statusThreads, keyOf, parents, asking),
+    requests,
     subchatDots: resolveSubchatDots(statusThreads, keyOf, parents),
     toggleStatusSection: (section: SidebarStatusSection) =>
       setCollapsedSections((current) =>

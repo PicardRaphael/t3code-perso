@@ -673,6 +673,7 @@ function useSidebarThreads(input: {
     toggleDoneShowAll,
     sectionOf,
     askingKeys,
+    requests,
     subchatDots,
   } = useSidebarStatusSections({
     enabled: statusView || folderGroups !== null,
@@ -765,6 +766,7 @@ function useSidebarThreads(input: {
     toggleWorkingShelf: () => setWorkingShelfExpanded((value) => !value),
     projectFolders,
     askingKeys,
+    requests,
     subchatDots,
     statusSections,
     toggleStatusSection,
@@ -1549,6 +1551,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     toggleWorkingShelf,
     projectFolders,
     askingKeys,
+    requests,
     subchatDots,
     statusSections,
     toggleStatusSection,
@@ -4282,7 +4285,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           key={threadKey}
                           branch={tree.rows.get(threadKey)}
                           toggleBranch={tree.toggle}
-                          asksUser={askingKeys.has(threadKey)}
+                          asksUser={askingKeys.has(threadKey) ? requests.get(threadKey) : undefined}
                           subchatDot={
                             tree.rows.get(threadKey)?.collapsed
                               ? (subchatDots.get(threadKey) ?? null)

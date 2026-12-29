@@ -43,6 +43,8 @@ export interface ThreadNowItem {
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
   readonly details?: ReactNode;
+  /** Drawn as a card, its actions at the end; for work that can last a while. */
+  readonly card?: boolean;
 }
 
 /** Matches ThreadStatusLine, so every line at the end of the timeline reads as one family. */
@@ -76,14 +78,27 @@ function ThreadNowLine({
   });
   return (
     <ThreadNowDisclosureContext value={{ open, setOpen, panelId }}>
-      <div className="mx-auto w-full max-w-(--chat-content-max-width)">
+      <div
+        className={cn(
+          "mx-auto w-full max-w-(--chat-content-max-width)",
+          item.card && "mb-2 rounded-lg border border-border bg-card",
+        )}
+      >
         <div
-          className={cn(lineClassName, "items-baseline", open && item.details && "pb-0.5")}
+          className={cn(
+            lineClassName,
+            item.card
+              ? "items-center gap-2.5 py-1.5 ps-3 pe-1.5 [&_svg]:size-4"
+              : cn("items-baseline", open && item.details && "pb-0.5"),
+          )}
           data-thread-now-line="true"
         >
           <span
             aria-hidden
-            className="flex size-3.5 shrink-0 self-center items-center justify-center"
+            className={cn(
+              "flex shrink-0 self-center items-center justify-center",
+              item.card ? "size-4" : "size-3.5",
+            )}
           >
             {item.icon}
           </span>
@@ -92,9 +107,13 @@ function ThreadNowLine({
             role={announce ? "alert" : undefined}
             dir="auto"
             ref={textRef}
-            className="min-w-0 truncate"
+            className={cn("min-w-0 truncate", item.card && "flex-1")}
           >
-            {item.title}
+            {item.card ? (
+              <span className="font-medium text-foreground">{item.title}</span>
+            ) : (
+              item.title
+            )}
             {item.description ? (
               <>
                 {" "}
@@ -105,10 +124,21 @@ function ThreadNowLine({
             ) : null}
           </span>
           {item.actions ? (
-            <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
+            <span
+              className={cn(
+                "flex shrink-0",
+                item.card ? "items-center gap-1" : "ms-1.5 items-baseline gap-2.5",
+              )}
+            >
+              {item.actions}
+            </span>
           ) : null}
         </div>
-        {item.details}
+        {item.card && open && item.details ? (
+          <div className="border-t border-border px-2 pt-1.5">{item.details}</div>
+        ) : (
+          item.details
+        )}
       </div>
     </ThreadNowDisclosureContext>
   );

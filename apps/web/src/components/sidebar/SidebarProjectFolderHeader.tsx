@@ -16,6 +16,7 @@ import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.
 import { ProjectFavicon } from "../ProjectFavicon";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { hiddenThreadsMeaning } from "./statusMeaning";
 
 const PROJECT_DRAG_TYPE = "application/x-t3-project-folder";
 
@@ -45,10 +46,17 @@ export function sidebarFolderRowId(projectKey: string) {
 /** The most pressing status among threads folded out of sight. */
 export function HiddenThreadsDot({ dot }: { dot: keyof typeof FOLDER_DOT_LABEL }) {
   const m = useMessages();
+  const gt = useGT();
   return (
-    <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
+    <SharedTooltipTrigger
+      // The padding makes the small dot easy to point at without moving its neighbors.
+      render={<span className="-m-1.5 inline-flex shrink-0 p-1.5" />}
+      side="top"
+      label={hiddenThreadsMeaning(gt, dot)}
+    >
+      <span className={cn("size-1.5 rounded-full", FOLDER_DOT_CLASS_NAME[dot])} />
       <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
-    </span>
+    </SharedTooltipTrigger>
   );
 }
 

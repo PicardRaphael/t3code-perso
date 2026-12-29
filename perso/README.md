@@ -12,6 +12,9 @@ Version personnelle de [T3 Code](https://github.com/pingdotgg/t3code) pour Windo
 - Statuts dans l’affichage par projet : chaque projet trie ses fils (attend une réponse, à relire, en cours, terminé). Une question posée en texte simple par l’agent compte comme une attente, y compris pour la pastille d’un projet replié. Un parent replié porte la pastille de ses sous-chats.
 - « Envoyer à un autre fil », sous chaque réponse : choix du fil dans la liste des projets, note facultative. Si le fil travaille, le message attend la fin de son tour.
 - « Archiver (n) » dans le menu de plusieurs fils sélectionnés, juste avant « Supprimer ». Les fils en cours de travail sont ignorés, et « Annuler » les restaure tous.
+- Survol d'une pastille de statut dans la vue par projets : une infobulle explique ce qu'elle veut dire. Le bouton d'archivage n'y apparaît plus au survol, il reste dans le clic droit. Vaut aussi pour le point d'un projet replié.
+- Pastille « ? » quand la dernière réponse pose une question, et pastille « personne » quand elle laisse seulement une action à faire (« Colle-moi les liens »). C'est deviné d'après le texte.
+- Tâches de fond en bas du chat : une carte avec une roue, un titre court et le chrono. Une attente de CI affiche « CI en cours · PR 367 », deviné d'après le texte de l'agent. La roue ne montre pas de progression.
 - `.agents/skills/maj-t3` : le skill de mise à jour, avec son script de vérification.
 - `.agents/skills/t3-dev` : le skill pour apprendre, modifier ou optimiser le code.
 
@@ -41,6 +44,8 @@ Résultat : `apps/web/dist/index.html`. Compte environ 5 minutes.
 ```bash
 node perso/installer.mjs --local "$(cygpath -w "$PWD")"
 ```
+
+Pour installer depuis un fil de T3 Code Raphael lui-même, `perso/installer-apres-fermeture.ps1` ouvre une fenêtre qui nomme les fils encore au travail, prévient quand tout est calme, attend que tu fermes l'app, puis installe et la rouvre. `-Essai` liste seulement les fils actifs.
 
 Ne lance pas l'installateur sans `--local` : il installerait la version de Melvynx par-dessus la tienne. Les scripts `melvyn/install.sh`, `auto-update.sh` et `upgrade.sh` sont pour Mac.
 

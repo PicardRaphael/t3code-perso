@@ -1,6 +1,6 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as Cause from "effect/Cause";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { ComponentProps } from "react";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -28,8 +28,8 @@ type Load = ComponentProps<typeof Asking>["load"];
 
 const forgetAnswers = () => {
   const stack = new DisposableStack();
-  window.localStorage.removeItem("t3.sidebar.asking");
-  stack.defer(() => window.localStorage.removeItem("t3.sidebar.asking"));
+  window.localStorage.removeItem("t3.sidebar.asking.2");
+  stack.defer(() => window.localStorage.removeItem("t3.sidebar.asking.2"));
   return stack;
 };
 

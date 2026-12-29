@@ -5,6 +5,7 @@ import type {
   OrchestrationV2ProviderSession,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell, ThreadStructure } from "@t3tools/client-runtime/state/shell";
 import {
   sideThreadOpenIntentOf,
@@ -39,6 +40,7 @@ import { Button, InlineButton } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 import type { ThreadNowItem } from "./ThreadNow";
+import { AgentName } from "./AgentName";
 import { WaitRing } from "./WaitRing";
 import { parseCiWait } from "~/ciWait";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -291,6 +293,7 @@ function backgroundWorkNowItem(
       task,
       taskId: task.taskId,
       kind: task.kind,
+      subagentId: subagent?.subagentId ?? null,
       label:
         item?.type === "command_execution" && commandDisplayText(item.input) === task.label ? (
           <span className="font-mono in-data-[slot=popover-popup]:whitespace-pre-wrap">
@@ -316,6 +319,13 @@ function backgroundWorkNowItem(
   // « PR 367 » shortens the task's text, so Details must offer the whole of it.
   const lineLabel = forUser || ci?.pullRequest ? undefined : only?.task.label;
   const startedAtMs = only?.startedAtMs ?? null;
+  const threadRef = scopeThreadRef(input.environmentId, input.threadId);
+  const agents = forUser ? [] : rows.filter((row) => row.subagentId !== null);
+  const status = presentation.waiting ? (
+    <T context="status of background work">Waiting</T>
+  ) : (
+    <T context="status of background work">Running</T>
+  );
   return {
     id: `${forUser ? "user-action" : "background-work"}:${input.threadId}`,
     icon: forUser ? (
@@ -328,12 +338,17 @@ function backgroundWorkNowItem(
       <T>Waiting on you</T>
     ) : ci ? (
       <T>CI running</T>
+    ) : only && only.subagentId !== null ? (
+      <AgentName
+        threadRef={threadRef}
+        subagentId={only.subagentId}
+        fallback={named ? status : presentation.title}
+      >
+        {" "}
+        <T context="after an agent's name">is working</T>
+      </AgentName>
     ) : named ? (
-      presentation.waiting ? (
-        <T context="status of background work">Waiting</T>
-      ) : (
-        <T context="status of background work">Running</T>
-      )
+      status
     ) : (
       presentation.title
     ),
@@ -376,6 +391,19 @@ function backgroundWorkNowItem(
       </>
     ) : only ? (
       only.activity
+    ) : agents.length === rows.length ? (
+      <span className="inline-flex items-center gap-1 align-bottom">
+        {agents.map((row) =>
+          row.subagentId === null ? null : (
+            <AgentName
+              key={row.taskId}
+              threadRef={threadRef}
+              subagentId={row.subagentId}
+              fallback={<span>{row.label}</span>}
+            />
+          ),
+        )}
+      </span>
     ) : newest ? (
       <>
         {newest.label}: {newest.activity}

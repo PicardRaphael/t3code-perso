@@ -3,6 +3,7 @@ import { textDirection } from "~/textDirection";
 import { runStopReasonLabel } from "@t3tools/client-runtime/contract-labels";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
+import { AgentName } from "./AgentName";
 import { projectedSubagentsToRuntime } from "@t3tools/client-runtime/state/subagentRuntime";
 import { use, type ReactNode } from "react";
 import { useThreadShell, useProject } from "../../state/entities";
@@ -611,6 +612,7 @@ function SubagentTimelineLink(props: {
           }
         >
           <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+            <AgentName threadRef={props.parentRef} subagentId={props.subagentId} />
             <span
               className={cn(
                 "truncate text-xs font-normal text-muted-foreground transition-colors group-hover/subagent:text-foreground",
@@ -662,6 +664,7 @@ function SubagentTimelineLink(props: {
     ),
     label: (
       <span className="flex min-w-0 items-baseline gap-2">
+        <AgentName threadRef={props.parentRef} subagentId={props.subagentId} />
         <span
           className="min-w-0 truncate font-medium text-foreground"
           dir={textDirection(props.title)}

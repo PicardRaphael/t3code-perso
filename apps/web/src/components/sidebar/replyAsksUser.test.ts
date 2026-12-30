@@ -21,7 +21,7 @@ describe("replyRequest", () => {
     "**À faire de ton côté :** clique sur la prochaine notification.",
     "Écris-moi « fait » et je vérifierai qu'il ne reste rien.",
     "Le reste me convient.\n\nColle-moi ensuite les liens. Je relirai les tickets.",
-    "**Reste à faire de ton côté** : faire contrôler IA-680, puis me donner le feu vert.",
+    "**Reste à faire de ton côté** : faire contrôler ABC-12, puis me donner le feu vert.",
     "Il te reste à regarder cette maquette dans son fil.",
     "J'attends que tu ouvres la PR.",
   ])("sees something to do, not a question, in %j", (reply) => {
@@ -33,7 +33,7 @@ describe("replyRequest", () => {
     "Everything is live. Nothing needed from you.",
     "C'est en ligne.\n\n**À faire de ton côté :** rien.",
     "Installé et vérifié. Tu n’as rien à faire.",
-    "J'attends ton signal. Reviens me voir à l'un de ces moments :\n\n- **IA-681 :** la PR est ouverte.",
+    "J'attends ton signal. Reviens me voir à l'un de ces moments :\n\n- **ABC-13 :** la PR est ouverte.",
     "Dis-moi quand la PR est ouverte et je lance l'analyse complète.",
     "The analysis is ready to run. Let me know when the PR is open.",
     "I renamed the section « Ready to start? » to « Pricing ».",

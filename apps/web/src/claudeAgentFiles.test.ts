@@ -4,8 +4,8 @@ import { claudeProjectFolder, parseAgentColor, parseAgentName } from "./claudeAg
 
 describe("claude agent files", () => {
   it("names the project folder as Claude Code does", () => {
-    expect(claudeProjectFolder("C:\\Users\\a.b_c\\neot-v2\\neo_ia")).toBe(
-      "C--Users-a-b-c-neot-v2-neo-ia",
+    expect(claudeProjectFolder("C:\\Users\\a.b_c\\my-team\\my_app")).toBe(
+      "C--Users-a-b-c-my-team-my-app",
     );
   });
 

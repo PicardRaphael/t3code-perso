@@ -19,6 +19,13 @@ export function buildForwardedReply(input: {
   return note === "" ? forwarded : `${note}\n\n${forwarded}`;
 }
 
+/** A block meant for pasting is the user's message itself, so it goes without heading or quote. */
+export function buildPastedBlock(input: { readonly note: string; readonly block: string }): string {
+  const block = input.block.trimEnd();
+  const note = input.note.trim();
+  return note === "" ? block : `${note}\n\n${block}`;
+}
+
 export function isForwardedReplyTooLong(text: string): boolean {
   return text.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS;
 }

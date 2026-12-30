@@ -28,6 +28,8 @@ import {
 } from "./MarkdownCodeBlock.logic";
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
 import { PierreEntryIcon } from "./PierreEntryIcon";
+import { SendToThreadButton } from "./SendToThreadButton";
+import { SendToThreadSourceContext } from "./sendToThreadSource";
 
 const MAX_HIGHLIGHT_CACHE_ENTRIES = 500;
 const MAX_HIGHLIGHT_CACHE_MEMORY_BYTES = 50 * 1024 * 1024;
@@ -156,6 +158,7 @@ export function MarkdownCodeBlock({
   children: ReactNode;
 }) {
   const gt = useGT();
+  const sendSource = use(SendToThreadSourceContext);
   const { copyToClipboard, isCopied: copied } = useCopyToClipboard({
     timeout: 1200,
     onError: (cause) =>
@@ -268,6 +271,9 @@ export function MarkdownCodeBlock({
             </SharedTooltipTrigger>
           ) : null}
           {viewToggle}
+          {sendSource && !isStreaming && command.length > 0 ? (
+            <SendToThreadButton source={sendSource} reply={code} block />
+          ) : null}
           {copyButton}
         </span>
       }

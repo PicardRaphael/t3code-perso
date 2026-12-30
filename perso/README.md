@@ -11,6 +11,7 @@ Version personnelle de [T3 Code](https://github.com/pingdotgg/t3code) pour Windo
 - Raccourcis sous la recherche : « Artefacts » ouvre `claude.ai/artifacts` dans le navigateur, « Tâches planifiées » ouvre la page de T3 Code.
 - Statuts dans l’affichage par projet : chaque projet trie ses fils (attend une réponse, à relire, en cours, terminé). Une question posée en texte simple par l’agent compte comme une attente, y compris pour la pastille d’un projet replié. Un parent replié porte la pastille de ses sous-chats.
 - « Envoyer à un autre fil », sous chaque réponse : choix du fil dans la liste des projets, note facultative. Si le fil travaille, le message attend la fin de son tour.
+- Même bouton en haut de chaque bloc de code d'une réponse : seul le texte du bloc part, comme un copier-coller.
 - « Archiver (n) » dans le menu de plusieurs fils sélectionnés, juste avant « Supprimer ». Les fils en cours de travail sont ignorés, et « Annuler » les restaure tous.
 - Survol d'une pastille de statut dans la vue par projets : une infobulle explique ce qu'elle veut dire. Le bouton d'archivage n'y apparaît plus au survol, il reste dans le clic droit. Vaut aussi pour le point d'un projet replié.
 - Pastille « ? » quand la dernière réponse pose une question, et pastille « personne » quand elle laisse seulement une action à faire (« Colle-moi les liens »). C'est deviné d'après le texte.

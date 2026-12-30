@@ -23,7 +23,7 @@ import { create } from "zustand";
 
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { cn, newMessageId, randomUUID } from "../lib/utils";
-import { buildForwardedReply, isForwardedReplyTooLong } from "../sendToThread";
+import { buildForwardedReply, buildPastedBlock, isForwardedReplyTooLong } from "../sendToThread";
 import { readThreadShell, useDestinationThreadShells } from "../state/entities";
 import { useConnectedEnvironmentIds } from "../state/environments";
 import { readEnvironmentScope } from "../state/session";
@@ -52,6 +52,8 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
 interface Request {
   readonly source: ScopedThreadRef;
   readonly reply: string;
+  /** `reply` is one code block, sent as if the user had pasted it. */
+  readonly block: boolean;
 }
 
 const useRequest = create<{ request: (Request & { readonly key: string }) | null }>(() => ({
@@ -137,11 +139,13 @@ function SendToThreadDialog({ request, close }: { request: Request; close: () =>
   // A search that hides the choice drops it, so Send never goes to a thread out of sight.
   const target = listed.find((thread) => keyOf(thread) === targetKey) ?? null;
   const sourceTitle = readThreadShell(request.source)?.title ?? gt`Untitled thread`;
-  const text = buildForwardedReply({
-    note,
-    heading: gt`Reply from the agent of the thread “${{ title: sourceTitle }}”, forwarded by the user:`,
-    reply: request.reply,
-  });
+  const text = request.block
+    ? buildPastedBlock({ note, block: request.reply })
+    : buildForwardedReply({
+        note,
+        heading: gt`Reply from the agent of the thread “${{ title: sourceTitle }}”, forwarded by the user:`,
+        reply: request.reply,
+      });
   const tooLong = isForwardedReplyTooLong(text);
 
   const send = async () => {
@@ -225,7 +229,11 @@ function SendToThreadDialog({ request, close }: { request: Request; close: () =>
               <T>Send to another thread</T>
             </DialogTitle>
             <DialogDescription>
-              <T>The thread's agent reads this reply and answers it.</T>
+              {request.block ? (
+                <T>Only this block is sent, as if you had pasted it.</T>
+              ) : (
+                <T>The thread's agent reads this reply and answers it.</T>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>

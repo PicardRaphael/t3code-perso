@@ -6,19 +6,27 @@ import { openSendToThreadDialog } from "../SendToThreadDialog";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-/** Under an agent's reply: hands the whole reply to the agent of another thread. */
-export function SendToThreadButton(props: { source: ScopedThreadRef; reply: string }) {
+/** Hands a whole reply, or with `block` one of its code blocks, to the agent of another thread. */
+export function SendToThreadButton({
+  source,
+  reply,
+  block = false,
+}: {
+  source: ScopedThreadRef;
+  reply: string;
+  block?: boolean;
+}) {
   const gt = useGT();
-  const label = gt`Send to another thread`;
+  const label = block ? gt`Send only this block to another thread` : gt`Send to another thread`;
   return (
     <SharedTooltipTrigger
       render={
         <Button
           type="button"
-          size="xs"
+          size={block ? "icon-xs" : "xs"}
           variant="ghost-muted"
           aria-label={label}
-          onClick={() => openSendToThreadDialog(props)}
+          onClick={() => openSendToThreadDialog({ source, reply, block })}
         />
       }
       label={label}

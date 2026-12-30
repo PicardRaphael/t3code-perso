@@ -5155,6 +5155,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                       answers={activePendingDraftAnswers}
                       questionIndex={activePendingQuestionIndex}
                       onToggleOption={onSelectActivePendingUserInputOption}
+                      onChangeCustomAnswer={(questionId, value) => {
+                        const { cursor } = composerStateAtPromptEnd(value, isLiteralPendingAnswer);
+                        setComposerCursor(cursor);
+                        resetComposerTrigger(null);
+                        onChangeActivePendingUserInputCustomAnswer(
+                          questionId,
+                          value,
+                          cursor,
+                          value.length,
+                          false,
+                        );
+                      }}
                       onAdvance={onAdvanceActivePendingUserInput}
                       onDismiss={onDismissActivePendingUserInput}
                     />

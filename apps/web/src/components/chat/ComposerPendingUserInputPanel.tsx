@@ -1,7 +1,7 @@
 import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { markdownFieldsDirection, markdownProseDirection, textDirection } from "~/textDirection";
-import { T, useGT } from "gt-react";
+import { useGT } from "gt-react";
 import {
   memo,
   use,
@@ -21,6 +21,7 @@ import { derivePendingUserInputProgress } from "../../pendingUserInput";
 import { CheckboxMark } from "../ui/checkbox";
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { Kbd } from "../ui/kbd";
+import { Textarea } from "../ui/textarea";
 import { cn, isMacPlatform } from "~/lib/utils";
 import { isEditableFocused } from "~/lib/editableFocus";
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -38,6 +39,8 @@ interface PendingUserInputPanelProps {
   questionIndex: number;
   /** False when the option could not be taken; the panel then neither selects nor advances. */
   onToggleOption: (questionId: string, optionValue: string) => boolean;
+  /** Absent when the typed answer can only come from the composer. */
+  onChangeCustomAnswer?: ((questionId: string, value: string) => void) | undefined;
   onAdvance: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
 }
@@ -51,6 +54,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
   answers,
   questionIndex,
   onToggleOption,
+  onChangeCustomAnswer,
   onAdvance,
   onDismiss,
 }: PendingUserInputPanelProps) {
@@ -69,6 +73,7 @@ export const ComposerPendingUserInputPanel = memo(function ComposerPendingUserIn
       answers={answers}
       questionIndex={questionIndex}
       onToggleOption={onToggleOption}
+      onChangeCustomAnswer={onChangeCustomAnswer}
       onAdvance={onAdvance}
       onDismiss={onDismiss}
     />
@@ -84,6 +89,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   answers,
   questionIndex,
   onToggleOption,
+  onChangeCustomAnswer,
   onAdvance,
   onDismiss,
 }: {
@@ -95,6 +101,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   answers: Record<string, PendingUserInputDraftAnswer>;
   questionIndex: number;
   onToggleOption: (questionId: string, optionValue: string) => boolean;
+  onChangeCustomAnswer: ((questionId: string, value: string) => void) | undefined;
   onAdvance: () => void;
   onDismiss: (requestId: RuntimeRequestId) => void;
 }) {
@@ -411,42 +418,37 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
           </ComposerBanner.Body>
         </ComposerBanner.Scroll>
         {/* Outside the scroll, so it shows even when some options are out of view. */}
-        {activeQuestion.options.length > 0 ? (
-          <ComposerBanner.Body className="border-t border-border/60 ps-6 pe-4 pt-1 pb-2 sm:ps-5.5">
-            <button
-              type="button"
-              aria-pressed={customAnswerActive}
-              disabled={responseDisabled}
-              data-pending-user-input-other
-              onClick={(event) => {
-                event.currentTarget
-                  .closest("[data-chat-composer-form]")
-                  ?.querySelector<HTMLElement>('[data-testid="composer-editor"]')
-                  ?.focus();
-              }}
-              className={cn(
-                questionTextAlign,
-                "-ms-2 flex w-full items-start gap-2.5 rounded-md bg-transparent py-1.5 ps-2 outline-none transition-colors duration-150 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/25 sm:-ms-1.5 sm:ps-1.5",
-                customAnswerActive ? "text-foreground" : "text-foreground/70 hover:bg-muted/30",
-                responseDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
-              )}
-            >
-              <span className="pointer-events-none flex h-5 shrink-0 items-center">
+        {onChangeCustomAnswer &&
+        activeQuestion.options.length > 0 &&
+        activeQuestion.allowCustomAnswer !== false ? (
+          <ComposerBanner.Body className="border-t border-border/60 ps-6 pe-4 pt-2 pb-2.5 sm:ps-5.5">
+            <label className="flex w-full items-start gap-2.5">
+              <span className="pointer-events-none flex h-8 shrink-0 items-center">
                 {activeQuestion.multiSelect ? (
                   <CheckboxMark checked={customAnswerActive} variant="contrast" />
                 ) : (
                   <OptionRadio checked={customAnswerActive} />
                 )}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-medium">
-                  <T context="answer to a question that is not among its options">Other</T>
-                </span>
-                <span className="text-2xs text-secondary-label">
-                  <T>Type your own answer in the field below.</T>
-                </span>
-              </span>
-            </button>
+              <Textarea
+                rows={1}
+                value={progress.customAnswer}
+                disabled={responseDisabled}
+                aria-label={gt`Other answer`}
+                placeholder={gt`Other: type your answer here`}
+                data-pending-user-input-other
+                onChange={(event) => {
+                  onChangeCustomAnswer(activeQuestion.id, event.currentTarget.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+                    return;
+                  }
+                  event.preventDefault();
+                  if (!event.repeat && customAnswerActive) advance();
+                }}
+              />
+            </label>
           </ComposerBanner.Body>
         ) : null}
       </CollapsiblePanel>

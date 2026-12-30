@@ -1,5 +1,5 @@
 import { EnvironmentId, RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -241,13 +241,31 @@ it("shows the next question from the top after the previous one was scrolled", a
   expect(current.scrollTop).toBe(0);
 });
 
-it("offers « Other » after the options, which goes to the answer box", async () => {
-  await using screen = await render(
-    <div data-chat-composer-form="true">
-      {panel(vi.fn(() => true))}
-      <textarea data-testid="composer-editor" aria-label="Answer" />
-    </div>,
-  );
-  await screen.getByRole("button", { name: /^Other/ }).click();
-  await expect.element(screen.getByLabelText("Answer")).toHaveFocus();
+it("takes a typed answer in the « Other » field and sends it with Enter", async () => {
+  const onAdvance = vi.fn();
+  function Harness() {
+    const [customAnswer, setCustomAnswer] = useState("");
+    return (
+      <ComposerPendingUserInputPanel
+        pendingUserInputs={[prompt]}
+        cwd={undefined}
+        threadRef={threadRef}
+        respondingRequestIds={[]}
+        answers={{ question: { customAnswer } }}
+        questionIndex={0}
+        onToggleOption={vi.fn(() => true)}
+        onChangeCustomAnswer={(_questionId, value) => setCustomAnswer(value)}
+        onAdvance={onAdvance}
+        onDismiss={vi.fn()}
+      />
+    );
+  }
+  await using screen = await render(<Harness />);
+  const field = screen.getByRole("textbox", { name: "Other answer" });
+  await field.click();
+  await userEvent.keyboard("{Enter}");
+  expect(onAdvance).not.toHaveBeenCalled();
+  await userEvent.keyboard("Plan 1{Enter}");
+  await expect.element(field).toHaveValue("Plan 1");
+  expect(onAdvance).toHaveBeenCalledOnce();
 });

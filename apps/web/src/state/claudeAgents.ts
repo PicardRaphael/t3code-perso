@@ -101,6 +101,7 @@ export function useClaudeAgentIdentity(
   });
   const instanceId = subagent?.providerInstanceId ?? null;
   const sessionId = useAtomValue(threadAtom, (value) => {
+    if (instanceId === null) return null;
     const sessions = value?.projection.providerThreads.filter(
       (candidate) => candidate.providerInstanceId === instanceId,
     );

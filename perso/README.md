@@ -58,6 +58,16 @@ Avec `--local`, le thème du dépôt remplace toujours `~/.t3-personal/userdata/
 
 Mets d'abord à jour le T3 Code officiel, puis tape `/maj-t3` dans Claude Code, ouvert dans ce dépôt.
 
+## Partager
+
+Pour quelqu'un qui n'a pas accès au dépôt, après avoir compilé :
+
+```bash
+fnm exec --using="$NODE" node perso/faire-zip.mjs "Neo Code" "$HOME/Documents/t3code-partage"
+```
+
+Le zip contient l'interface, l'installateur, Node et un mode d'emploi. La personne installe le T3 Code officiel de la même version, puis double-clique sur `Installer.cmd`. Pour une mise à jour, refais un zip après `/maj-t3` et envoie-le. Garde toujours le même nom, sinon une deuxième app s'installe. Ce nom ne doit pas contenir « T3 Code », voir `TRADEMARK.md`.
+
 ## Revenir en arrière
 
 - **Annuler un changement d'interface** : `git revert <commit>`, puis recompile et réinstalle.

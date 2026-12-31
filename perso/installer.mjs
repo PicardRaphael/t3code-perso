@@ -311,7 +311,7 @@ async function main(args) {
   if (version !== wanted)
     stop(
       repo
-        ? `ton depot est base sur T3 Code ${wanted}, passe-le d'abord a la ${version}. Rien n'a change.`
+        ? `cette interface est faite pour T3 Code ${wanted}, mais l'officiel installe est en ${version}. Il faut une interface plus recente. Rien n'a change.`
         : `Melvynx n'a pas encore repris T3 Code ${version}. Reessaie demain. Rien n'a change.`,
     );
   assertClosed();
